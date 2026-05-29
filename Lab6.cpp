@@ -172,3 +172,155 @@ struct FoldConstants : Transformer {
         return new Variable(var->name());
     }
 };
+
+struct AquariumVisitor {
+    virtual ~AquariumVisitor() {}
+    virtual void visit(Barbus* obj) = 0;
+    virtual void visit(Carp* obj) = 0;
+    virtual void visit(Catfish* obj) = 0;
+    virtual void visit(BigSnail* obj) = 0;
+    virtual void visit(SmallSnail* obj) = 0;
+    virtual void visit(Waterweed* obj) = 0;
+};
+
+struct AquariumObject {
+    virtual ~AquariumObject() {}
+    virtual void accept(AquariumVisitor& visitor) = 0;
+
+    virtual std::string name() const = 0;
+};
+struct Barbus : AquariumObject {
+    void accept(AquariumVisitor& visitor) override { visitor.visit(this); }
+    std::string name() const override { return "Barbus"; }
+};
+struct Carp : AquariumObject {
+    void accept(AquariumVisitor& visitor) override { visitor.visit(this); }
+    std::string name() const override { return "Carp"; }
+};
+struct Catfish : AquariumObject {
+    void accept(AquariumVisitor& visitor) override { visitor.visit(this); }
+    std::string name() const override { return "Catfish"; }
+};
+
+struct BigSnail : AquariumObject {
+    void accept(AquariumVisitor& visitor) override { visitor.visit(this); }
+    std::string name() const override { return "Big Snail"; }
+};
+struct SmallSnail : AquariumObject {
+
+    void accept(AquariumVisitor& visitor) override { visitor.visit(this); }
+    std::string name() const override { return "Small Snail"; }
+};
+
+struct Water :AquariumObject {
+    void accept(AquariumVisitor& visitor) override { visitor.visit(this); }
+    std::string name() const override { return "Waterweed"; }
+};
+
+class Aquarium {
+    std::vector<AquariumObject*> inhabitants;
+public:
+    ~Aquarium() {
+        for (auto obj : inhabitants) delete obj;
+    }
+    void add(AquariumObject* obj) {
+        inhabitants.push_back(obj);
+    }
+    void accept(AquariumVisitor& visitor) {
+        for (auto obj : inhabitants) obj->accept(visitor);
+    }
+};
+
+struct CountVisitor : AquariumVisitor {
+    int barbus = 0, carp = 0, catfish = 0, bigSnail = 0, smallSnail = 0, waterweed = 0;
+    void visit(Barbus*) override { ++barbus; }
+    void visit(Carp*) override { ++carp; }
+    void visit(Catfish*) override { ++catfish; }
+    void visit(BigSnail*) override { ++bigSnail; }
+    void visit(SmallSnail*) override { ++smallSnail; }
+    void visit(Waterweed*) override { ++waterweed; }
+    void print() const {
+        std::cout << "Aquarium composition:\n"
+            << "Barbus: " << barbus << "\n"
+            << "Carp: " << carp << "\n"
+            << "Catfish: " << catfish << "\n"
+            << "Big Snail: " << bigSnail << "\n"
+            << "Small Snail: " << smallSnail << "\n"
+            << "Waterweed: " << waterweed << "\n"
+            << "Total: " << (barbus + carp + catfish + bigSnail + smallSnail + waterweed) << "\n";
+    }
+};
+
+struct NamePrinter : AquariumVisitor {
+    void visit(Barbus* obj) override { std::cout << obj->name() << "\n"; }
+    void visit(Carp* obj) override { std::cout << obj->name() << "\n"; }
+    void visit(Catfish* obj) override { std::cout << obj->name() << "\n"; }
+    void visit(BigSnail* obj) override { std::cout << obj->name() << "\n"; }
+    void visit(SmallSnail* obj) override { std::cout << obj->name() << "\n"; }
+    void visit(Waterweed* obj) override { std::cout << obj->name() << "\n"; }
+};
+
+int main() {
+    setlocale(LC_ALL, "Russian");
+    std::cout << "Задание 1:\n";
+    {
+        Number* n32 = new Number(32.0);
+        Number* n16 = new Number(16.0);
+        BinaryOperation* minus = new BinaryOperation(n32, BinaryOperation::MINUS, n16);
+        FunctionCall* callSqrt = new FunctionCall("sqrt", minus);
+        Variable* var = new Variable("var");
+        BinaryOperation* mult = new BinaryOperation(var, BinaryOperation::MUL, callSqrt);
+        FunctionCall* callAbs = new FunctionCall("abs", mult);
+
+        CopySyntaxTree cst;
+        Expression* newExpr = callAbs->transform(&cst);
+
+        std::cout << "Оригинал: " << callAbs->evaluate() << std::endl;
+        std::cout << "Копия: " << newExpr->evaluate() << std::endl;
+
+        delete newExpr;
+        delete callAbs;
+    }
+
+    std::cout << "\nЗадание 2:\n";
+    {
+        Number* n32 = new Number(32.0);
+        Number* n16 = new Number(16.0);
+        BinaryOperation* minus = new BinaryOperation(n32, BinaryOperation::MINUS, n16);
+        FunctionCall* callSqrt = new FunctionCall("sqrt", minus);
+        Variable* var = new Variable("var");
+        BinaryOperation* mult = new BinaryOperation(var, BinaryOperation::MUL, callSqrt);
+        FunctionCall* callAbs = new FunctionCall("abs", mult);
+
+        FoldConstants fc;
+        Expression* folded = callAbs->transform(&fc);
+
+        std::cout << "Оригинал: " << callAbs->evaluate() << std::endl;
+        std::cout << "Свернутое выражение:   " << folded->evaluate() << std::endl;
+
+        delete folded;
+        delete callAbs;
+    }
+
+    std::cout << "\n Задание 3 (Вариант 16):\n";
+    {
+        Aquarium aquarium;
+        aquarium.add(new Barbus());
+        aquarium.add(new Barbus());
+        aquarium.add(new Carp());
+        aquarium.add(new Catfish());
+        aquarium.add(new BigSnail());
+        aquarium.add(new SmallSnail());
+        aquarium.add(new SmallSnail());
+        aquarium.add(new Water());
+
+        CountVisitor counter;
+        aquarium.accept(counter);
+        counter.print();
+
+        NamePrinter printer;
+        aquarium.accept(printer);
+    }
+
+    return 0;
+}
