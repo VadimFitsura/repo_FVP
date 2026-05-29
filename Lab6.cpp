@@ -128,3 +128,47 @@ struct CopySyntaxTree : Transformer {
         return new Variable(var->name());
     }
 };
+struct FoldConstants : Transformer {
+    Expression* transformNumber(Number const* number) override {
+        return new Number(number->value());
+    }
+    Expression* transformBinaryOperation(BinaryOperation const* binop) override {
+        Expression* left = binop->left()->transform(this);
+        Expression* right = binop->right()->transform(this);
+        Number* leftNum = dynamic_cast<Number*>(left);
+        Number* rightNum = dynamic_cast<Number*>(right);
+        if (leftNum && rightNum) {
+            double res;
+            switch (binop->operation()) {
+            case BinaryOperation::PLUS: res = leftNum->value() + rightNum->value(); break;
+            case BinaryOperation::MINUS: res = leftNum->value() - rightNum->value(); break;
+            case BinaryOperation::MUL: res = leftNum->value() * rightNum->value(); break;
+            case BinaryOperation::DIV: res = leftNum->value() / rightNum->value(); break;
+            default: res = 0.0;
+            }
+            delete left;
+            delete right;
+            return new Number(res);
+        }
+        else {
+            return new BinaryOperation(left, binop->operation(), right);
+        }
+    }
+    Expression* transformFunctionCall(FunctionCall const* fcall) override {
+        Expression* arg = fcall->arg()->transform(this);
+        Number* argNum = dynamic_cast<Number*>(arg);
+        if (argNum) {
+            double val;
+            if (fcall->name() == "sqrt") val = std::sqrt(argNum->value());
+            else val = std::fabs(argNum->value());
+            delete arg;
+            return new Number(val);
+        }
+        else {
+            return new FunctionCall(fcall->name(), arg);
+        }
+    }
+    Expression* transformVariable(Variable const* var) override {
+        return new Variable(var->name());
+    }
+};
